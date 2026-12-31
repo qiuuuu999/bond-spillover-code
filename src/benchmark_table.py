@@ -124,7 +124,7 @@ def measures(r: pd.Series, sr_bench: float | None) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# James's definitions (added 2026-11): NW t with S = ceil(1.3 sqrt(T)), fixed-b
+# Additional definitions: NW t with S = ceil(1.3 sqrt(T)), fixed-b
 # critical values, Delta-Sharpe tests, log growth, drawdown, calendar-year Sharpe
 # ---------------------------------------------------------------------------
 
@@ -430,7 +430,7 @@ def build():
     tab["Below -100%?"] = ["yes" if (pnl[k] < -1).any() else "no" for k in pnl]
     out["table"] = tab
 
-    # James's definitions: new columns, existing ones unchanged
+    # Additional definitions: new columns, existing ones unchanged
     jm = pd.DataFrame({ROWS[k]: james_measures(pnl[k]) for k in pnl}).T
     T = len(pnl)
     out["S"], out["b"] = james_bandwidth(T), james_bandwidth(T) / T
