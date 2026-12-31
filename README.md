@@ -18,7 +18,7 @@ Code for three things, on monthly U.S. corporate bond returns:
 - `tests/test_leadlag.py`: unit tests
 
 ## Data
-Not included. Put `bond_returns.csv` in `data/raw/`. Ask Austin for the Drive link.
+Not included. Put `bond_returns.csv` in `data/raw/`.
 
 ```
 mkdir -p data/raw data/processed results/tables results/figures
