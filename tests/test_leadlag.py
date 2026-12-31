@@ -57,7 +57,7 @@ def test_lag_of_lead_reconstructs_month_t_return_and_respects_gaps():
     assert a.loc["2020-03-31", "ret_exc_t_cal"] == pytest.approx(0.02)
     # May row: April row is missing -> calendar lag must be NaN, never the March lead
     assert np.isnan(a.loc["2020-05-31", "ret_exc_t_cal"])
-    # the row-shift version (Daria ambiguity) does cross the gap: documents the difference
+    # the row-shift version (Thesis ambiguity) does cross the gap: documents the difference
     assert a.loc["2020-05-31", "ret_exc_t_row"] == pytest.approx(0.03)
     assert a.loc["2020-06-30", "ret_exc_t_cal"] == pytest.approx(0.04)
     # first row has no lag
@@ -196,7 +196,7 @@ def test_training_window_is_strictly_before_payoff():
         assert pos[pay] - pos[form] == 2
 
 
-def test_real_oos_matches_daria_window_for_120():
+def test_real_oos_matches_thesis_window_for_120():
     res = ll.run(ll.Config(window=120), ["D-Total"])
     pnl = res.pnl["D-Total"]
     assert pnl.index.min() == pd.Timestamp("2012-09-30")
