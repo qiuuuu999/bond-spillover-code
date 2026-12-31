@@ -1,7 +1,7 @@
 """Lead-lag spillover strategies on characteristic-sorted bond portfolios.
 
 One module for everything in Step 2: portfolio formation, lead-lag estimation,
-strategy weights (Daria's Total/Own/Cross and Avramov's six variants), the
+strategy weights (the thesis's Total/Own/Cross and Avramov's six variants), the
 Avramov profit decomposition, and evaluation (stats, turnover, costs).
 Every variant is one change to `Config`.
 
@@ -23,10 +23,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 PARQUET = ROOT / "data/processed/bond_returns.parquet"
 
-DARIA_VARIANTS = ["D-Total", "D-Own", "D-Cross"]
+THESIS_VARIANTS = ["D-Total", "D-Own", "D-Cross"]
 AVRAMOV_VARIANTS = ["Pi", "Omega", "Omega_d", "Omega_offd", "0-U", "0-L"]
 BASELINE_VARIANTS = ["MOM", "REV"]
-ALL_VARIANTS = DARIA_VARIANTS + AVRAMOV_VARIANTS + BASELINE_VARIANTS
+ALL_VARIANTS = THESIS_VARIANTS + AVRAMOV_VARIANTS + BASELINE_VARIANTS
 
 # rounding resolution used by dense ranking
 DENSE_RESOLUTION = {"yield": 1e-4, "duration": 0.01, "market_value": 1e6,
@@ -47,7 +47,7 @@ class Config:
     timing: str = "investable"     # investable | literal_calendar | literal_rowshift
     sort_universe: str = "all"     # all | with_return
     yield_filter: str = "missing"  # missing (main: drop only missing yields) | nonpositive
-                                   # (old step-1 rule A/B: also drop yield <= 0) | none (Daria)
+                                   # (old step-1 rule A/B: also drop yield <= 0) | none (Thesis)
     max_ret: float | None = None   # Avramov: drop bond returns above this; main spec: None
     issuer_level: bool = False     # aggregate bonds to issuers before sorting
     K: int = 1                     # horizon in months
@@ -70,7 +70,7 @@ def load_panel() -> pd.DataFrame:
     ret_exc_t_cal / ret_texc_t_cal: return EARNED during month t, taken from the
         row dated t-1 of the same cusip (calendar lag; NaN across gaps).
     ret_exc_t_row / ret_texc_t_row: same but from the previous ROW of the cusip,
-        even if that row is several months earlier (Daria-literal ambiguity).
+        even if that row is several months earlier (Thesis-literal ambiguity).
     ret1, ret6: past 1- and 6-month (compounded) ret_exc, known at end of t.
     issuer: permno, or the first 6 characters of the cusip when permno is missing.
     """
@@ -279,7 +279,7 @@ def estimate(window_R: np.ndarray, K: int) -> dict[str, np.ndarray]:
     """Lead-lag matrices from a block of consecutive monthly returns.
 
     window_R has rows R_first..R_t; pairs are (R_tau, R_{tau+K}) inside it.
-    Returns Daria's raw cross-moment and Avramov's mu, Omega, M.
+    Returns the thesis's raw cross-moment and Avramov's mu, Omega, M.
     """
     X, Y = window_R[:-K], window_R[K:]
     n = X.shape[0]
