@@ -2,12 +2,12 @@
 test months (2012-09 .. 2023-12) and the same trading rule.
 
 Rows
-1. Zero forecast (Daria): forecast 0 for every bond -> demeaned forecast 0 -> no position.
-2. Rating moving average (Daria Sec. 3.3, eq. 2): forecast for month t = mean of the
+1. Zero forecast (Thesis): forecast 0 for every bond -> demeaned forecast 0 -> no position.
+2. Rating moving average (Thesis Sec. 3.3, eq. 2): forecast for month t = mean of the
    equal-weighted rating-portfolio return over months t-W..t-1, W = 240 (expanding
    before 240 months exist). Traded on the 3 rating portfolios.
-3. Daria lead-lag D-Total, original (literal same-month yield sort, W = 120).
-4. Daria lead-lag D-Total, timing fixed (yield at end of t, return in t+1), else identical.
+3. Thesis lead-lag D-Total, original (literal same-month yield sort, W = 120).
+4. Thesis lead-lag D-Total, timing fixed (yield at end of t, return in t+1), else identical.
 5. Avramov Pi (full strategy): dense ranking, rolling 60, investable timing.
 
 Trading rule (all forecast rows): demean the forecasts across the N portfolios, long the
@@ -35,13 +35,13 @@ MOS = pd.offsets.MonthEnd
 ROWS = {
     "zero": "1. Zero forecast",
     "rating": "2. Rating moving average (W=240)",
-    "daria_orig": "3. Daria lead-lag, original timing",
-    "daria_fixed": "4. Daria lead-lag, timing fixed",
+    "thesis_orig": "3. Thesis lead-lag, original timing",
+    "thesis_fixed": "4. Thesis lead-lag, timing fixed",
     "avramov": "5. Avramov spillover (Π)",
 }
 
-CFG_DARIA_ORIG = ll.Config(timing="literal_calendar", sort_universe="all", yield_filter="none", window=120)
-CFG_DARIA_FIXED = ll.config_with(CFG_DARIA_ORIG, timing="investable")
+CFG_THESIS_ORIG = ll.Config(timing="literal_calendar", sort_universe="all", yield_filter="none", window=120)
+CFG_THESIS_FIXED = ll.config_with(CFG_THESIS_ORIG, timing="investable")
 CFG_AVRAMOV = ll.Config(ranking="dense", window=60)
 
 
@@ -331,11 +331,11 @@ def vs_benchmark(pnl: pd.DataFrame, bench: str = "rating") -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Daria's forecast combinations (Mean-C, Median-C): numbers copied from her
+# the thesis's forecast combinations (Mean-C, Median-C): numbers copied from the thesis's
 # thesis, NOT reproduced. Printed page numbers; tables are images in the PDF.
 # ---------------------------------------------------------------------------
 
-DARIA_COMBOS = pd.DataFrame([
+THESIS_COMBOS = pd.DataFrame([
     # spec, model, split, n_obs, R2 vs rating MA %, corr, R2 vs zero (as printed), MSPE model, MSPE bench, source
     ("baseline", "MeanC", "All", 203104, -5.6263, -0.0366, -0.0681, 0.0014, 0.0013, "Fig. 1 / Table 2, p. 9-10"),
     ("baseline", "MeanC", "IG", 166269, -9.8494, -0.1180, -0.1277, 0.0008, 0.0008, "Fig. 1 / Table 2, p. 9-10"),
@@ -352,7 +352,7 @@ DARIA_COMBOS = pd.DataFrame([
 ], columns=["spec", "model", "split", "n_obs", "R2 vs rating MA %", "corr", "R2 vs zero (as printed)",
             "MSPE model", "MSPE bench", "source"])
 
-DARIA_COMBOS_FMB = pd.DataFrame([
+THESIS_COMBOS_FMB = pd.DataFrame([
     # spec, model, months, NW lags, mean monthly R2_OOS,t, NW se, NW t, source
     ("baseline", "MedianC", 125, 4, -0.0198, 0.0196, -1.0074, "Table 3, p. 11"),
     ("baseline", "MeanC", 125, 4, -0.0356, 0.0276, -1.2933, "Table 3, p. 11"),
@@ -361,9 +361,9 @@ DARIA_COMBOS_FMB = pd.DataFrame([
 ], columns=["spec", "model", "months", "NW lags", "mean R2_OOS,t", "NW se", "NW t", "source"])
 
 
-def daria_implied_benchmark_r2(c: pd.DataFrame = DARIA_COMBOS) -> pd.Series:
-    """DERIVED by us, not printed by Daria: the rating benchmark's R2 vs zero implied
-    by her two printed R2s, assuming 'r2_vs_zero' is a fraction and 'r2_oos_pct' a
+def thesis_implied_benchmark_r2(c: pd.DataFrame = THESIS_COMBOS) -> pd.Series:
+    """DERIVED by us, not printed by the thesis: the rating benchmark's R2 vs zero implied
+    by the thesis's two printed R2s, assuming 'r2_vs_zero' is a fraction and 'r2_oos_pct' a
     percent: MSPE_b / MSPE_0 = (1 - R2_zero) / (1 - R2_bench) -> R2_b,zero = 1 - that."""
     return 100 * (1 - (1 - c["R2 vs zero (as printed)"]) / (1 - c["R2 vs rating MA %"] / 100))
 
@@ -413,8 +413,8 @@ def build():
     pnl = pd.DataFrame(index=months)
     pnl["zero"] = 0.0
     pnl["rating"] = pnl_r.reindex(months)
-    pnl["daria_orig"] = leadlag_pnl(CFG_DARIA_ORIG, "D-Total").reindex(months)
-    pnl["daria_fixed"] = leadlag_pnl(CFG_DARIA_FIXED, "D-Total").reindex(months)
+    pnl["thesis_orig"] = leadlag_pnl(CFG_THESIS_ORIG, "D-Total").reindex(months)
+    pnl["thesis_fixed"] = leadlag_pnl(CFG_THESIS_FIXED, "D-Total").reindex(months)
     pnl["avramov"] = leadlag_pnl(CFG_AVRAMOV, "Pi").reindex(months)
     assert pnl.notna().all().all(), "a strategy is missing a test month"
     assert len(pnl) == 136
@@ -439,7 +439,7 @@ def build():
     out["year_sharpe"] = pd.DataFrame({k: calendar_year_sharpe(pnl[k])[1] for k in pnl})
     out["vs_rating"] = vs_benchmark(pnl)
 
-    # forecast accuracy, pooled bond-months in the test period (Daria eq. 3)
+    # forecast accuracy, pooled bond-months in the test period (Thesis eq. 3)
     df = ll.load_panel()
     b = df.loc[df[RET].notna(), ["date", "rating_group", RET]].copy()
     b["ret_month"] = b["date"] + MOS(1)
@@ -571,10 +571,10 @@ def latex_vs_rating(vs: pd.DataFrame, S: int, cv: float) -> str:
     return "\n".join(L) + "\n"
 
 
-def latex_daria_combos(c: pd.DataFrame, fmb: pd.DataFrame) -> str:
+def latex_thesis_combos(c: pd.DataFrame, fmb: pd.DataFrame) -> str:
     L = [r"\begin{table}[htbp]\centering\small",
-         r"\caption{Daria's forecast combinations Mean-C and Median-C: numbers \emph{from Daria's paper, not reproduced}}",
-         r"\label{tab:daria_combos}",
+         r"\caption{the thesis's forecast combinations Mean-C and Median-C: numbers \emph{from the thesis's paper, not reproduced}}",
+         r"\label{tab:thesis_combos}",
          r"\begin{tabular}{lllrrrr}", r"\toprule",
          r"Spec & Model & Split & Bond-months & $R^2_{OOS}$ vs rating MA (\%) & Corr. & $R^2$ vs zero (as printed) \\",
          r"\midrule"]
@@ -590,10 +590,10 @@ def latex_daria_combos(c: pd.DataFrame, fmb: pd.DataFrame) -> str:
                  f"{_num(r['NW t'], '{:.2f}')} & \\\\")
     L += [r"\bottomrule", r"\end{tabular}",
           r"\par\smallskip\parbox{\linewidth}{\footnotesize Copied from Costea (2026): baseline = Table 2, Figure 1, "
-          r"Table 3; all factors = Figures 3--7. Mean-C / Median-C are the cross-model mean / median of her nine "
-          r"model forecasts for each bond-month. She evaluates them only as forecasts (no trading strategy), on a "
+          r"Table 3; all factors = Figures 3--7. Mean-C / Median-C are the cross-model mean / median of the thesis's nine "
+          r"model forecasts for each bond-month. The author evaluates them only as forecasts (no trading strategy), on a "
           r"smaller bond sample than ours (203{,}104 bond-months). ``$R^2$ vs zero'' is printed without units; "
-          r"it is consistent across her tables only if read as a fraction.}",
+          r"it is consistent across the thesis's tables only if read as a fraction.}",
           r"\end{table}"]
     return "\n".join(L) + "\n"
 
@@ -614,16 +614,16 @@ def write_outputs(out: dict) -> list[str]:
         "benchmark_accuracy.csv": out["accuracy"],
         "benchmark_calendar_year_sharpe.csv": out["year_sharpe"],
         "benchmark_monthly_returns.csv": out["pnl"],
-        "benchmark_daria_combinations.csv": DARIA_COMBOS.assign(
-            **{"implied rating-MA R2 vs zero % (DERIVED by us)": daria_implied_benchmark_r2()}),
-        "benchmark_daria_combinations_fmb.csv": DARIA_COMBOS_FMB,
+        "benchmark_thesis_combinations.csv": THESIS_COMBOS.assign(
+            **{"implied rating-MA R2 vs zero % (DERIVED by us)": thesis_implied_benchmark_r2()}),
+        "benchmark_thesis_combinations_fmb.csv": THESIS_COMBOS_FMB,
     }
     for name, d in files.items():
         d.to_csv(T / name)
     tex = (to_latex(out["table"], out["accuracy"]) + "\n"
            + latex_james(out["table_james"], out["table"], S, cv) + "\n"
            + latex_vs_rating(out["vs_rating"], S, cv) + "\n"
-           + latex_daria_combos(DARIA_COMBOS, DARIA_COMBOS_FMB))
+           + latex_thesis_combos(THESIS_COMBOS, THESIS_COMBOS_FMB))
     (T / "benchmark_table.tex").write_text(tex)
     return [str(T / n) for n in list(files) + ["benchmark_table.tex"]]
 
